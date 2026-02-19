@@ -1,8 +1,9 @@
 import { sanitize } from "../services/utils.mts";
-import router from "./product.routes.mts";
+import { Router } from "express";
 import { login, register } from "../services/user.service.mts";
 import authorize from "../middleware/authorize.mts";
 
+const router: Router = Router();
 
 router.post('/login', async (req, res, next) => {
     // get the email and password from the body of the request
