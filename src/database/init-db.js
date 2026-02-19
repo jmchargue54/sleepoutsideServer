@@ -3,8 +3,6 @@ import { MongoClient, ServerApiVersion } from "mongodb";
 import { products } from "./products.js";
 import * as argon2 from "argon2";
 
-const hashedPassword = await argon2.hash("password");
-
 //build the uri for our connection string
 const uri = process.env.MONGO_URI;
 console.log(uri);
@@ -22,6 +20,9 @@ const init = async () => {
     console.log(`Connected to MongoDB`);
     // get a reference to the actual database we will be using with .db(<database name>)
     const db = client.db(process.env.MONGO_DATABASE);
+
+    // initialize the Users collection
+    await seedUsers(db);
 
     // initialize the Products collection
     await seedProducts(db);
@@ -87,6 +88,28 @@ const seedProducts = async (db) => {
   }
 };
 
+const seedUsers = async (db) => {
+  //drop and recreate the users collection
+  await db.collection("users").drop();
+  await db.createCollection("users");
+  // add indexes on email and name fields
+  await db.collection("users").createIndex({ email: 1 });
+  await db.collection("users").createIndex({ name: 1 });
 
-
+  // add a new user to the database
+  const user = {
+    email: "test@test.com",
+    password: await argon2.hash("123456"),
+    name: "Test User",
+    createdAt: new Date(),
+    modifiedAt: new Date()
+  };
+  try {
+    // insert the user
+    const result = await db.collection("users").insertOne(user);
+    console.log(`New user created with the following id: ${result.insertedId}`);
+  } catch (error) {
+    console.error(error.message);
+  }
+};
 init();
